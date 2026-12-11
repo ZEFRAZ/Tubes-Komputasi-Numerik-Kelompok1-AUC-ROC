@@ -870,36 +870,36 @@
     ],
     "timings": {
       "500": {
-        "naive_ms": 70.152799996625,
-        "sorted_trap_ms": 0.19833000066379708,
-        "simpson_lin_ms": 3.7935933331027627,
-        "simpson_spl_ms": 4.5822733334110435,
-        "speedup_sorted_vs_naive": 353.7175402703995,
-        "ratio_spl_vs_trap": 23.10428739007959
+        "naive_ms": 63.908299993878856,
+        "sorted_trap_ms": 0.1974433340365067,
+        "simpson_lin_ms": 3.4814400006628903,
+        "simpson_spl_ms": 3.9939433336257935,
+        "speedup_sorted_vs_naive": 323.679197911348,
+        "ratio_spl_vs_trap": 20.228301720671535
       },
       "1000": {
-        "naive_ms": 264.2164666613098,
-        "sorted_trap_ms": 0.18348666684081155,
-        "simpson_lin_ms": 7.736053333307306,
-        "simpson_spl_ms": 9.301696667292466,
-        "speedup_sorted_vs_naive": 1439.9763819925806,
-        "ratio_spl_vs_trap": 50.694128502330834
+        "naive_ms": 241.55376666264297,
+        "sorted_trap_ms": 0.16233000011804202,
+        "simpson_lin_ms": 6.260673333114633,
+        "simpson_spl_ms": 7.8649233328178525,
+        "speedup_sorted_vs_naive": 1488.0414371156999,
+        "ratio_spl_vs_trap": 48.450214545054465
       },
       "2500": {
-        "naive_ms": 1608.9195999957155,
-        "sorted_trap_ms": 0.39125999998456484,
-        "simpson_lin_ms": 15.445046666233491,
-        "simpson_spl_ms": 21.72653999975106,
-        "speedup_sorted_vs_naive": 4112.149465979623,
-        "ratio_spl_vs_trap": 55.529673364535526
+        "naive_ms": 1303.7092000013217,
+        "sorted_trap_ms": 0.3913499996997416,
+        "simpson_lin_ms": 16.00238333339803,
+        "simpson_spl_ms": 19.53840333347519,
+        "speedup_sorted_vs_naive": 3331.312638307337,
+        "ratio_spl_vs_trap": 49.92565056462447
       },
       "5000": {
-        "naive_ms": 4587.035800010199,
-        "sorted_trap_ms": 0.6867466669064015,
-        "simpson_lin_ms": 32.463593332795426,
-        "simpson_spl_ms": 37.274156667020485,
-        "speedup_sorted_vs_naive": 6679.37104183336,
-        "ratio_spl_vs_trap": 54.27642894130082
+        "naive_ms": 4776.1348000203725,
+        "sorted_trap_ms": 0.9587999995953093,
+        "simpson_lin_ms": 37.21292666741647,
+        "simpson_spl_ms": 35.39580000021184,
+        "speedup_sorted_vs_naive": 4981.367127697419,
+        "ratio_spl_vs_trap": 36.916770979507426
       }
     }
   }

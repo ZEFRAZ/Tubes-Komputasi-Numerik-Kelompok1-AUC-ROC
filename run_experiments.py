@@ -145,7 +145,7 @@ def buat_gambar_3_1_flowchart(output_path: str) -> None:
     )
 
     # 4. Cabang keputusan
-    diamond(5.0, 7.38, 3.8, 1.05, "Pilih Jalur\nIntegrasi Numerik")
+    diamond(5.0, 7.38, 4.3, 1.10, "Tahap 3: Pilih Jalur\nIntegrasi Numerik")
 
     # 5A. Jalur Kiri: Trapesium Tak Seragam
     box(
@@ -200,12 +200,12 @@ def buat_gambar_3_1_flowchart(output_path: str) -> None:
     arrow(5.0, 8.35, 5.0, 7.93)
 
     # Cabang kiri (dari diamond ke Jalur A)
-    ax.plot([3.10, 2.45], [7.38, 7.38], color="#2C3E50", lw=1.4)
-    arrow(2.45, 7.38, 2.45, 6.34, "Interval Tak Seragam", 1.50, 7.02)
+    ax.plot([2.85, 2.45], [7.38, 7.38], color="#2C3E50", lw=1.4)
+    arrow(2.45, 7.38, 2.45, 6.34, "Interval Tak Seragam", 1.48, 7.02)
 
     # Cabang kanan (dari diamond ke Jalur B1)
-    ax.plot([6.90, 7.55], [7.38, 7.38], color="#2C3E50", lw=1.4)
-    arrow(7.55, 7.38, 7.55, 6.42, "Kisi Seragam (n genap)", 8.55, 7.02)
+    ax.plot([7.15, 7.55], [7.38, 7.38], color="#2C3E50", lw=1.4)
+    arrow(7.55, 7.38, 7.55, 6.42, "Kisi Seragam (n genap)", 8.58, 7.02)
     arrow(7.55, 5.49, 7.55, 5.14)
 
     # Penggabungan kembali ke Tahap 4
@@ -250,13 +250,14 @@ def buat_gambar_3_2_distribusi(datasets: dict, output_path: str) -> None:
         ax.axvline(0.5, color="#2C3E50", linestyle="--", linewidth=1.2, label="Threshold τ = 0,5")
 
         ax.set_title(judul_map[kode], pad=8)
-        ax.set_xlabel("Skor Probabilitas Prediksi (ŷ)")
+        ax.set_xlabel("Skor Probabilitas Prediksi (s)")
         ax.set_xlim(0, 1)
-        ax.legend(loc="upper center", frameon=True, facecolor="white", framealpha=0.9, fontsize=8.0)
+        ax.set_ylim(0, 4.35)
+        ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.8)
 
-        # Anotasi mean masing-masing kelas
+        # Anotasi mean masing-masing kelas di ruang kosong kiri atas
         ax.text(
-            0.03, 0.72,
+            0.03, 0.85,
             f"μ₀ = {np.mean(neg):.3f}\nμ₁ = {np.mean(pos):.3f}",
             transform=ax.transAxes, fontsize=8.2,
             bbox=dict(boxstyle="round,pad=0.3", facecolor="#F8F9F9", edgecolor="#BDC3C7")
@@ -497,7 +498,7 @@ def buat_gambar_4_3_trapesium_vs_simpson(res_sk1: dict, res_sk3: dict, output_pa
     ax2.legend(loc="lower right", frameon=True, facecolor="white", fontsize=7.4)
     if sA_spl["max_y"] > 1.0:
         ax2.annotate(
-            f"Overshoot!\nTPR = {sA_spl['max_y']:.4f} (> 1,0)",
+            f"Overshoot!\nTPR = {sA_spl['max_y']:.4f} (> 1.0)",
             xy=(x_spl[idx_peak], sA_spl["max_y"]),
             xytext=(max(x_lo + 0.008, x_spl[idx_peak] - 0.045), sA_spl["max_y"] - 0.0018),
             arrowprops=dict(arrowstyle="->", color="#922B21", lw=1.3),
@@ -576,7 +577,7 @@ def buat_gambar_4_4_orde_konvergensi(res_sk4: dict, res_sk3: dict, output_path: 
                label="Simpson 1/3 (Resampling Linear)")
     ax2.loglog(h_emp, err_emp_spl, "s-", color=PALETTE["simp_spl"], lw=2.1, markersize=6,
                label="Simpson 1/3 (Resampling Cubic Spline)")
-    ax2.axhline(1e-15, color=PALETTE["trap"], ls="--", lw=1.6,
+    ax2.axhline(1.11e-16, color=PALETTE["trap"], ls="--", lw=1.6,
                 label="Trapesium Tak Seragam Asli (Presisi Mesin ~10⁻¹⁶)")
 
     ax2.invert_xaxis()
@@ -1166,10 +1167,40 @@ def jalankan_semua_eksperimen() -> dict:
         json.dump(ringkasan, f, indent=2, ensure_ascii=False)
 
     print("\n" + "=" * 78)
-    print(f"[SELESAI] Seluruh eksperimen berhasil. Hasil disimpan di:\n  {json_path}")
+    print("[SELESAI] Seluruh eksperimen berhasil. Hasil disimpan di:")
+    print("  results/experiment_results.json")
     print("=" * 78)
     return ringkasan
 
 
+class _TeeStream:
+    """Mengalirkan output print ke terminal sekaligus buffer UTF-8 untuk execution_log.txt."""
+
+    def __init__(self, primary, buffer):
+        self._primary = primary
+        self._buffer = buffer
+
+    def write(self, data: str) -> int:
+        self._primary.write(data)
+        self._buffer.write(data)
+        return len(data)
+
+    def flush(self) -> None:
+        self._primary.flush()
+        self._buffer.flush()
+
+
 if __name__ == "__main__":
-    jalankan_semua_eksperimen()
+    import io
+    _log_buf = io.StringIO()
+    _orig_stdout = sys.stdout
+    sys.stdout = _TeeStream(_orig_stdout, _log_buf)
+    try:
+        jalankan_semua_eksperimen()
+    finally:
+        sys.stdout = _orig_stdout
+        _base = os.path.dirname(os.path.abspath(__file__))
+        _log_path = os.path.join(_base, "results", "execution_log.txt")
+        os.makedirs(os.path.dirname(_log_path), exist_ok=True)
+        with open(_log_path, "w", encoding="utf-8", newline="\n") as _lf:
+            _lf.write(_log_buf.getvalue())
