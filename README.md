@@ -29,7 +29,7 @@ Seluruh algoritma inti komputasi numerik pada repositori ini dibangun secara man
    - **Pra-pemrosesan & Interpolasi Kisi Seragam**: deduplikasi segmen vertikal ($\Delta x_i = 0$), Interpolasi Linear 1D, dan **Natural Cubic Spline** berbasis solver tridiagonal **Algoritma Thomas ($O(m)$)**.
 3. **Verifikasi Independen**:
    - Verifikasi probabilistik **Wilcoxon-Mann-Whitney U** (*from scratch*).
-   - Validasi silang presisi numerik terhadap pustaka referensi resmi (`scipy.stats.mannwhitneyu`, `scipy.integrate.trapezoid`, `scipy.integrate.simpson`, `scipy.interpolate.CubicSpline`, serta deteksi otomatis `sklearn.metrics.roc_auc_score` apabila `scikit-learn` terpasang).
+   - Validasi silang presisi numerik langsung terhadap **`sklearn.metrics.roc_auc_score`** & **`sklearn.metrics.roc_curve`** (`scikit-learn v1.10.0`), serta `scipy.stats.mannwhitneyu`, `scipy.integrate.trapezoid`, `scipy.integrate.simpson`, dan `scipy.interpolate.CubicSpline` (`SciPy v1.17.1`).
 
 ---
 
@@ -71,12 +71,14 @@ python run_experiments.py
 
 ## Ringkasan Hasil Eksperimen Utama
 
-| Model Klasifikasi | Accuracy ($\tau=0{,}5$) | AUC Trapesium (*From Scratch*) | AUC Referensi (SciPy MWU / Trapezoid) | Selisih Absolut $|\Delta\text{AUC}|$ |
+| Model Klasifikasi | Accuracy ($\tau=0{,}5$) | AUC Trapesium (*From Scratch*) | `sklearn.metrics.roc_auc_score` | Selisih Absolut $|\Delta\text{AUC}|$ |
 | :--- | :---: | :---: | :---: | :---: |
-| **Model A (Sangat Baik)** | 91,20% | `0.9656266667` | `0.9656266667` | $2{,}22 \times 10^{-16}$ |
+| **Model A (Sangat Baik)** | 91,20% | `0.9656266667` | `0.9656266667` | $1{,}11 \times 10^{-16}$ |
 | **Model B (Sedang)** | 67,20% | `0.7224400000` | `0.7224400000` | $0{,}00$ |
 | **Model C (Klasifikasi Acak)** | 48,40% | `0.4836800000` | `0.4836800000` | $0{,}00$ |
 | **Dummy Majority ($\hat{y}=0$)** | 75,00% | `0.5000000000` | `0.5000000000` | $0{,}00$ |
 
+- **Validasi Koordinat Kurva ROC**: Seluruh 2.826 pasangan titik `(FPR, TPR)` cocok tepat `0.0` terhadap `sklearn.metrics.roc_curve(..., drop_intermediate=False)`.
 - **Orde Konvergensi Analitik** pada $f(x) = 1 - (1-x)^5$ ($\text{AUC}_{\text{eksak}} = 5/6$): Trapesium $p = 1{,}9977 \approx O(h^2)$, Simpson 1/3 $p = 4{,}0000 \approx O(h^4)$.
-- **Kecepatan Komputasi ($N = 5.000$)**: Algoritma ROC *Sorted* $O(N \log N)$ + Trapesium Vektorisasi berjalan dalam **0,788 ms** (**6.540,4× lebih cepat** daripada *naive nested-loop* 5.155,58 ms, dan **50,2× lebih cepat** daripada pipeline Cubic Spline + Simpson 1/3).
+- **Analisis Stabilitas Tridiagonal Natural Cubic Spline**: Dominan diagonal ketat 100% dengan *condition number* $\kappa_2(A) \approx 5{,}57\text{–}5{,}59$, membuktikan *overshoot* ($\text{TPR}=1{,}0004 > 1$) berasal dari ketidaksesuaian kelengkungan $C^2$ terhadap kurva tangga $C^0$.
+- **Kecepatan Komputasi ($N = 5.000$)**: Algoritma ROC *Sorted* $O(N \log N)$ + Trapesium Vektorisasi berjalan dalam **0,687 ms** (**6.679,4× lebih cepat** daripada *naive nested-loop* 4.587,04 ms, dan **54,3× lebih cepat** daripada pipeline Cubic Spline + Simpson 1/3).

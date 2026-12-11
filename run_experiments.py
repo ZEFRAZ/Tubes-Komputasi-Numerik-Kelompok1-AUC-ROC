@@ -28,7 +28,7 @@ from scipy import stats as sp_stats
 
 try:
     import sklearn
-    from sklearn.metrics import roc_auc_score
+    from sklearn.metrics import roc_auc_score, roc_curve
     HAS_SKLEARN = True
 except ImportError:
     HAS_SKLEARN = False
@@ -177,8 +177,8 @@ def buat_gambar_3_1_flowchart(output_path: str) -> None:
     box(
         5.0, 3.20, 7.6, 1.02,
         "Tahap 4: Validasi Silang, Verifikasi Orde Galat & Benchmark Kinerja\n"
-        "• Validasi 6+ Digit Desimal vs SciPy (trapezoid, mannwhitneyu) & sklearn (jika terpasang)\n"
-        "• Uji Orde Konvergensi O(h²) vs O(h⁴) pada Kurva Analitik f(x) = 1 − (1−x)⁵ & Uji Waktu Eksekusi",
+        "• Validasi 6+ Digit Desimal vs sklearn.metrics.roc_auc_score, roc_curve & SciPy\n"
+        "• Uji Orde Konvergensi O(h²) vs O(h⁴) pada Kurva Analitik f(x) = 1 − (1−x)⁵ & Uji Stabilitas",
         fc="#F4ECF7", ec="#6C3483", fs=8.6
     )
 
@@ -757,6 +757,13 @@ def jalankan_semua_eksperimen() -> dict:
         u_stat = sp_stats.mannwhitneyu(pos_s, neg_s, method="asymptotic").statistic
         auc_scipy_mwu = float(u_stat / (len(pos_s) * len(neg_s)))
         auc_sk = float(roc_auc_score(yt, ys)) if HAS_SKLEARN else None
+        if HAS_SKLEARN:
+            fpr_sk, tpr_sk, _ = roc_curve(yt, ys, drop_intermediate=False)
+            max_diff_fpr_sk = float(np.max(np.abs(fpr - fpr_sk))) if len(fpr) == len(fpr_sk) else None
+            max_diff_tpr_sk = float(np.max(np.abs(tpr - tpr_sk))) if len(tpr) == len(tpr_sk) else None
+        else:
+            max_diff_fpr_sk = None
+            max_diff_tpr_sk = None
         metrik_05 = hitung_metrik_klasifikasi(yt, ys, threshold=0.5)
 
         dx = np.diff(fpr)
@@ -789,6 +796,8 @@ def jalankan_semua_eksperimen() -> dict:
             "diff_trap_vs_scipy_trap": float(abs(auc_trap - auc_scipy_trap)),
             "diff_trap_vs_scipy_mwu": float(abs(auc_trap - auc_scipy_mwu)),
             "diff_trap_vs_sklearn": float(abs(auc_trap - auc_sk)) if auc_sk is not None else None,
+            "max_diff_fpr_vs_sklearn": max_diff_fpr_sk,
+            "max_diff_tpr_vs_sklearn": max_diff_tpr_sk,
             "diff_trap_vs_mwu": float(abs(auc_trap - auc_mwu)),
             "diff_loop_vs_vec": float(abs(auc_trap - auc_loop)),
             "metrik_05": metrik_05,
@@ -844,6 +853,22 @@ def jalankan_semua_eksperimen() -> dict:
             auc_k = integrasi_trapesium_tak_seragam(fpr_k, tpr_k)
             res_sk2[kode]["sweep_uniform"][k] = float(abs(auc_k - auc_ref))
 
+    # Hitung agregat MAE, MSE, dan RMSE lintas 3 model untuk tiap K utama
+    res_sk2["agregat"] = {"uniform": {}, "kuantil": {}}
+    for strat in ["uniform", "kuantil"]:
+        for k in ks_main:
+            errs = np.array([res_sk2[c][strat][k]["err_abs"] for c in ["A", "B", "C"]], dtype=np.float64)
+            res_sk2["agregat"][strat][k] = {
+                "mae": float(np.mean(errs)),
+                "mse": float(np.mean(errs ** 2)),
+                "rmse": float(np.sqrt(np.mean(errs ** 2))),
+            }
+        print(
+            f"  Agregat [{strat:7s}] RMSE: K=10 -> {res_sk2['agregat'][strat][10]['rmse']:.6f} | "
+            f"K=50 -> {res_sk2['agregat'][strat][50]['rmse']:.6f} | "
+            f"K=500 -> {res_sk2['agregat'][strat][500]['rmse']:.6f}"
+        )
+
     buat_gambar_4_2_variasi_threshold(res_sk1, res_sk2, os.path.join(fig_dir, "fig_4_2_variasi_threshold.png"))
 
     # -------------------------------------------------------------------------
@@ -871,6 +896,8 @@ def jalankan_semua_eksperimen() -> dict:
             r_spl_raw = hitung_auc_simpson_via_resampling(fpr, tpr, n_subinterval=g, metode_interp="cubic_spline", clamp=False)
             r_spl_clp = hitung_auc_simpson_via_resampling(fpr, tpr, n_subinterval=g, metode_interp="cubic_spline", clamp=True)
 
+            # Metrik galat kurva (MAE & RMSE) Spline terhadap poligon linear upper-envelope pada kisi sama
+            y_ref_grid = r_lin["y_grid"]
             for key_name, r_obj in [
                 ("linear", r_lin),
                 ("cubic_spline_raw", r_spl_raw),
@@ -878,15 +905,37 @@ def jalankan_semua_eksperimen() -> dict:
             ]:
                 err_abs = abs(r_obj["auc"] - auc_ref)
                 err_rel = (err_abs / auc_ref) * 100.0
+                diff_curve = r_obj["y_grid"] - y_ref_grid
                 r_obj["err_abs"] = err_abs
                 r_obj["err_rel_pct"] = err_rel
+                r_obj["curve_mae_vs_lin"] = float(np.mean(np.abs(diff_curve)))
+                r_obj["curve_rmse_vs_lin"] = float(np.sqrt(np.mean(diff_curve ** 2)))
                 res_sk3[kode][key_name][g] = r_obj
 
             print(
                 f"  Model {kode} [n={g:4d}]: Lin={r_lin['auc']:.6f} (|Δ|={r_lin['err_abs']:.2e}) | "
-                f"SplRaw={r_spl_raw['auc']:.6f} (|Δ|={r_spl_raw['err_abs']:.2e}, maxY={r_spl_raw['max_y']:.4f}, minY={r_spl_raw['min_y']:.4f}) | "
+                f"SplRaw={r_spl_raw['auc']:.6f} (|Δ|={r_spl_raw['err_abs']:.2e}, RMSE_k={r_spl_raw['curve_rmse_vs_lin']:.2e}, maxY={r_spl_raw['max_y']:.4f}) | "
                 f"SplClp={r_spl_clp['auc']:.6f} (|Δ|={r_spl_clp['err_abs']:.2e})"
             )
+
+        # Analisis stabilitas numerik matriks tridiagonal Natural Cubic Spline (dominansi diagonal & kappa_2)
+        xu_stab, _ = deduplikasi_titik_roc(fpr, tpr, mode="max")
+        h_s = np.diff(xu_stab)
+        m_s = len(xu_stab) - 2
+        A_tri = np.diag(2.0 * (h_s[:-1] + h_s[1:]))
+        A_tri += np.diag(h_s[1:-1], k=1) + np.diag(h_s[1:-1], k=-1)
+        dom_margin = np.min(np.abs(np.diag(A_tri)) - (np.sum(np.abs(A_tri), axis=1) - np.abs(np.diag(A_tri))))
+        cond_num = float(np.linalg.cond(A_tri))
+        res_sk3[kode]["stability"] = {
+            "matrix_dim": int(m_s),
+            "strictly_diagonally_dominant": bool(dom_margin > 0.0),
+            "min_diag_dominance_margin": float(dom_margin),
+            "condition_number_l2": cond_num,
+        }
+        print(
+            f"  Stabilitas Tridiagonal Model {kode}: dim={m_s}x{m_s}, "
+            f"strict_diag_dom={dom_margin > 0.0}, kappa_2(A)={cond_num:.3f}"
+        )
 
         for g in grids_ext:
             r_l = hitung_auc_simpson_via_resampling(fpr, tpr, n_subinterval=g, metode_interp="linear")
