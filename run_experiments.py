@@ -19,7 +19,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
-from matplotlib.patches import FancyBboxPatch, Polygon
+from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
 import numpy as np
 import scipy
 from scipy import integrate as sp_integrate
@@ -83,142 +83,184 @@ PALETTE = {
 # =============================================================================
 
 def buat_gambar_3_1_flowchart(output_path: str) -> None:
-    """Membuat Gambar 3.1: Diagram Alir (Flowchart) Metodologi Topik 11."""
-    fig, ax = plt.subplots(figsize=(10.5, 11.2))
-    ax.set_xlim(0, 10)
-    ax.set_ylim(0, 12.2)
+    """Membuat Gambar 3.1: Diagram Alir (Flowchart) Standar ISO 5807 / ANSI Metodologi Topik 11."""
+    fig, ax = plt.subplots(figsize=(10.4, 12.1))
+    ax.set_xlim(-0.1, 10.1)
+    ax.set_ylim(-0.55, 12.35)
     ax.axis("off")
 
-    def box(x, y, w, h, text, fc="#EAF2F8", ec="#1B4F72", lw=1.6, bold=False, fs=9.2, rounding=0.18):
+    # Warna bersih standar diagram alir akademis
+    C_TERM_FC, C_TERM_EC = "#1B4F72", "#1B4F72"
+    C_IO_FC, C_IO_EC = "#EBF5FB", "#1F618D"
+    C_PROC_FC, C_PROC_EC = "#FFFFFF", "#2C3E50"
+    C_DEC_FC, C_DEC_EC = "#FEF9E7", "#B7950B"
+    C_LINE = "#2C3E50"
+
+    def terminator(x, y, w, h, text, fs=9.8):
+        """Simbol Terminator ISO 5807: kapsul/oval (ujung setengah lingkaran penuh)."""
         p = FancyBboxPatch(
             (x - w / 2, y - h / 2), w, h,
-            boxstyle=f"round,pad=0.04,rounding_size={rounding}",
-            facecolor=fc, edgecolor=ec, linewidth=lw
+            boxstyle=f"round,pad=0.0,rounding_size={h / 2.0}",
+            facecolor=C_TERM_FC, edgecolor=C_TERM_EC, linewidth=1.6
         )
         ax.add_patch(p)
-        ax.text(
-            x, y, text, ha="center", va="center",
-            fontsize=fs, fontweight="bold" if bold else "normal",
-            color="#17202A", linespacing=1.28
-        )
+        ax.text(x, y, text, ha="center", va="center", fontsize=fs, fontweight="bold", color="white")
 
-    def diamond(x, y, w, h, text, fc="#FEF9E7", ec="#B7950B", fs=8.8):
+    def io_box(x, y, w, h, text, skew=0.34, fs=8.7):
+        """Simbol Input/Output ISO 5807: Jajar Genjang (Parallelogram)."""
+        pts = [
+            (x - w / 2 + skew, y + h / 2),
+            (x + w / 2 + skew, y + h / 2),
+            (x + w / 2 - skew, y - h / 2),
+            (x - w / 2 - skew, y - h / 2),
+        ]
+        p = Polygon(pts, closed=True, facecolor=C_IO_FC, edgecolor=C_IO_EC, linewidth=1.6)
+        ax.add_patch(p)
+        ax.text(x, y, text, ha="center", va="center", fontsize=fs, color="#17202A", linespacing=1.28)
+
+    def process_box(x, y, w, h, text, fs=8.5, ec=C_PROC_EC, fc=C_PROC_FC):
+        """Simbol Proses ISO 5807: Persegi Panjang siku tajam 90 derajat."""
+        p = Rectangle((x - w / 2, y - h / 2), w, h, facecolor=fc, edgecolor=ec, linewidth=1.6)
+        ax.add_patch(p)
+        ax.text(x, y, text, ha="center", va="center", fontsize=fs, color="#17202A", linespacing=1.28)
+
+    def decision_box(x, y, w, h, text, fs=8.7):
+        """Simbol Keputusan ISO 5807: Belah Ketupat (Diamond)."""
         pts = [(x, y + h / 2), (x + w / 2, y), (x, y - h / 2), (x - w / 2, y)]
-        p = Polygon(pts, closed=True, facecolor=fc, edgecolor=ec, linewidth=1.6)
+        p = Polygon(pts, closed=True, facecolor=C_DEC_FC, edgecolor=C_DEC_EC, linewidth=1.6)
         ax.add_patch(p)
-        ax.text(x, y, text, ha="center", va="center", fontsize=fs, fontweight="bold", color="#17202A")
+        ax.text(x, y, text, ha="center", va="center", fontsize=fs, fontweight="bold", color="#17202A", linespacing=1.22)
 
-    def arrow(x1, y1, x2, y2, label="", lx=0.0, ly=0.0):
+    def arrow(x1, y1, x2, y2):
         ax.annotate(
             "", xy=(x2, y2), xytext=(x1, y1),
-            arrowprops=dict(arrowstyle="-|>,head_width=0.28,head_length=0.55", color="#2C3E50", lw=1.4)
+            arrowprops=dict(arrowstyle="-|>,head_width=0.28,head_length=0.52", color=C_LINE, lw=1.45, shrinkA=0, shrinkB=0)
         )
-        if label:
-            ax.text(lx, ly, label, fontsize=8.4, fontweight="bold", color="#1B4F72", ha="center", va="center")
 
     # Judul di atas diagram
     ax.text(
-        5.0, 11.92,
-        "Alur Pengerjaan Komputasi Numerik Kurva ROC dan Integrasi AUC (From Scratch)",
+        5.0, 12.02,
+        "Diagram Alir (Flowchart) Komputasi Numerik Kurva ROC dan Integrasi AUC",
         ha="center", va="center", fontsize=11.5, fontweight="bold", color="#1B4F72"
     )
 
-    # 1. Mulai
-    box(5.0, 11.25, 3.0, 0.52, "MULAI", fc="#1B4F72", ec="#1B4F72", bold=True, fs=9.8, rounding=0.26)
-    ax.texts[-1].set_color("white")
+    # 1. Terminator: MULAI
+    terminator(5.0, 11.30, 2.8, 0.54, "MULAI")
 
-    # 2. Input Data CSV
-    box(
-        5.0, 10.18, 6.8, 0.85,
-        "Tahap 1: Pembacaan & Validasi Dataset Probabilitas (CSV)\n"
-        "Model A (Sangat Baik), Model B (Sedang), Model C (Acak) — N = 1.000 (25% Positif : 75% Negatif)",
-        fc="#EBF5FB", ec="#1F618D", bold=False, fs=8.9
+    # 2. Input (Jajar Genjang): Dataset CSV
+    io_box(
+        5.0, 10.16, 7.2, 0.88,
+        "Input: Dataset Probabilitas Prediksi (3 Berkas CSV)\n"
+        "Model A (Sangat Baik), Model B (Sedang), Model C (Acak)\n"
+        "N = 1.000 Sampel (25% Positif : 75% Negatif)"
     )
 
-    # 3. Konstruksi Kurva ROC
-    box(
-        5.0, 8.85, 7.2, 0.96,
-        "Tahap 2: Konstruksi Pasangan Koordinat Kurva ROC (FPR, TPR) From Scratch\n"
-        "• Mode Eksak: Pengurutan Menurun + Akumulasi Kumulatif O(N log N) (Penanganan Tied Scores)\n"
-        "• Mode Variasi Threshold: K = {10, 50, 500} titik ambang batas pada [1,0 → 0,0]",
-        fc="#E8F8F5", ec="#117864", fs=8.7
+    # 3. Proses (Persegi Panjang siku tajam): Konstruksi Kurva ROC
+    process_box(
+        5.0, 8.80, 7.8, 1.02,
+        "Konstruksi Pasangan Koordinat Kurva ROC (FPR, TPR) From Scratch\n"
+        "• Mode Eksak: Pengurutan Menurun + Akumulasi Kumulatif O(N log N) & Tied Scores\n"
+        "• Mode Variasi Ambang Batas: K = {10, 50, 500} (Strategi Uniform & Kuantil)"
     )
 
-    # 4. Cabang keputusan
-    diamond(5.0, 7.38, 4.3, 1.10, "Tahap 3: Pilih Jalur\nIntegrasi Numerik")
+    # 4. Keputusan (Belah Ketupat): Pemilihan Jalur Integrasi
+    decision_box(5.0, 7.20, 4.1, 1.38, "Gunakan Integrasi\nKisi Seragam\n(Simpson 1/3)?")
 
-    # 5A. Jalur Kiri: Trapesium Tak Seragam
-    box(
-        2.45, 5.72, 4.3, 1.18,
+    # 5A. Proses Kiri (Persegi Panjang): Trapesium Tak Seragam
+    process_box(
+        2.35, 5.56, 4.30, 1.38,
         "Jalur A: Kaidah Trapesium Interval Tak Seragam\n"
         "(Langsung pada Titik ROC Asli Δxᵢ Bervariasi)\n"
         "AUC_Trap = Σ [ (yᵢ + yᵢ₊₁) / 2 ] · (xᵢ₊₁ − xᵢ)\n"
-        "Implementasi: Versi Loop Python & Vektorisasi NumPy",
-        fc="#EBF5FB", ec="#1B4F72", fs=8.4
+        "Implementasi: Versi Loop Eksplisit & Vektorisasi NumPy",
+        fs=8.3, ec="#1B4F72"
     )
 
-    # 5B. Jalur Kanan: Pra-pemrosesan + Simpson 1/3
-    box(
-        7.55, 5.95, 4.3, 0.88,
+    # 5B. Proses Kanan (Persegi Panjang): Pra-pemrosesan + Simpson 1/3
+    process_box(
+        7.65, 5.98, 4.30, 0.96,
         "Jalur B1: Deduplikasi FPR (Δxᵢ = 0) & Resampling\n"
         "• Interpolasi Linear 1D pada kisi seragam (n genap)\n"
         "• Natural Cubic Spline (Algoritma Thomas O(m))",
-        fc="#FDEDEC", ec="#922B21", fs=8.3
+        fs=8.3, ec="#922B21"
     )
-    box(
-        7.55, 4.65, 4.3, 0.92,
+    process_box(
+        7.65, 4.68, 4.30, 0.98,
         "Jalur B2: Kaidah Simpson 1/3 Komposit (h seragam)\n"
         "AUC_Simp = (h/3)[y₀ + 4Σy_ganjil + 2Σy_genap + yₙ]\n"
         "Deteksi Overshoot (TPR > 1) & Galat Aproksimasi",
-        fc="#FDEDEC", ec="#922B21", fs=8.3
+        fs=8.3, ec="#922B21"
     )
 
-    # 6. Penggabungan & Validasi
-    box(
-        5.0, 3.20, 7.6, 1.02,
-        "Tahap 4: Validasi Silang, Verifikasi Orde Galat & Benchmark Kinerja\n"
-        "• Validasi 6+ Digit Desimal vs sklearn.metrics.roc_auc_score, roc_curve & SciPy\n"
-        "• Uji Orde Konvergensi O(h²) vs O(h⁴) pada Kurva Analitik f(x) = 1 − (1−x)⁵ & Uji Stabilitas",
-        fc="#F4ECF7", ec="#6C3483", fs=8.6
+    # 6. Proses (Persegi Panjang): Validasi & Benchmark
+    process_box(
+        5.0, 3.00, 7.8, 1.04,
+        "Validasi Silang, Verifikasi Orde Galat & Benchmark Kinerja\n"
+        "• Validasi ≥ 6 Digit Desimal vs sklearn.metrics.roc_auc_score, roc_curve & SciPy\n"
+        "• Uji Orde Konvergensi O(h²) vs O(h⁴) pada f(x) = 1 − (1−x)⁵ & Uji Stabilitas"
     )
 
-    # 7. Output Visualisasi & Laporan
-    box(
-        5.0, 1.78, 7.2, 0.86,
-        "Tahap 5: Visualisasi Ilmiah & Dokumentasi Hasil\n"
-        "Kurva ROC Berarsir AUC, Kurva Konvergensi Galat, Tabel Komparasi & Laporan Tugas Besar",
-        fc="#EAFAF1", ec="#1E8449", fs=8.8
+    # 7. Output (Jajar Genjang): Visualisasi & Laporan
+    io_box(
+        5.0, 1.66, 7.2, 0.88,
+        "Output: Kurva ROC Berarsir AUC, Grafik Konvergensi Galat,\n"
+        "Tabel Komparasi Model, Log Validasi & Laporan Tugas Besar"
     )
 
-    # 8. Selesai
-    box(5.0, 0.62, 3.0, 0.52, "SELESAI", fc="#1B4F72", ec="#1B4F72", bold=True, fs=9.8, rounding=0.26)
-    ax.texts[-1].set_color("white")
+    # 8. Terminator: SELESAI
+    terminator(5.0, 0.58, 2.8, 0.54, "SELESAI")
 
-    # Panah-panah penghubung
-    arrow(5.0, 10.97, 5.0, 10.63)
-    arrow(5.0, 9.73, 5.0, 9.36)
-    arrow(5.0, 8.35, 5.0, 7.93)
+    # Flowlines / Panah penghubung ortogonal presisi
+    arrow(5.0, 11.03, 5.0, 10.60)
+    arrow(5.0, 9.72, 5.0, 9.31)
+    arrow(5.0, 8.29, 5.0, 7.89)
 
-    # Cabang kiri (dari diamond ke Jalur A)
-    ax.plot([2.85, 2.45], [7.38, 7.38], color="#2C3E50", lw=1.4)
-    arrow(2.45, 7.38, 2.45, 6.34, "Interval Tak Seragam", 1.48, 7.02)
+    # Cabang kiri dari Decision ke Jalur A (Tidak)
+    ax.plot([2.95, 2.35], [7.20, 7.20], color=C_LINE, lw=1.45)
+    arrow(2.35, 7.20, 2.35, 6.25)
+    ax.text(
+        1.68, 7.56, "Tidak\n(Interval Tak Seragam)",
+        fontsize=8.3, fontweight="bold", color="#1B4F72", ha="center", va="center"
+    )
 
-    # Cabang kanan (dari diamond ke Jalur B1)
-    ax.plot([7.15, 7.55], [7.38, 7.38], color="#2C3E50", lw=1.4)
-    arrow(7.55, 7.38, 7.55, 6.42, "Kisi Seragam (n genap)", 8.58, 7.02)
-    arrow(7.55, 5.49, 7.55, 5.14)
+    # Cabang kanan dari Decision ke Jalur B1 -> B2 (Ya)
+    ax.plot([7.05, 7.65], [7.20, 7.20], color=C_LINE, lw=1.45)
+    arrow(7.65, 7.20, 7.65, 6.46)
+    ax.text(
+        8.32, 7.56, "Ya\n(Kisi Seragam, n genap)",
+        fontsize=8.3, fontweight="bold", color="#922B21", ha="center", va="center"
+    )
+    arrow(7.65, 5.50, 7.65, 5.17)
 
-    # Penggabungan kembali ke Tahap 4
-    ax.plot([2.45, 2.45], [5.10, 4.02], color="#2C3E50", lw=1.4)
-    ax.plot([2.45, 5.00], [4.02, 4.02], color="#2C3E50", lw=1.4)
-    ax.plot([7.55, 7.55], [4.16, 4.02], color="#2C3E50", lw=1.4)
-    ax.plot([7.55, 5.00], [4.02, 4.02], color="#2C3E50", lw=1.4)
-    arrow(5.0, 4.02, 5.0, 3.74)
+    # Penggabungan kembali ke Proses Validasi
+    ax.plot([2.35, 2.35], [4.87, 3.84], color=C_LINE, lw=1.45)
+    ax.plot([7.65, 7.65], [4.19, 3.84], color=C_LINE, lw=1.45)
+    ax.plot([2.35, 7.65], [3.84, 3.84], color=C_LINE, lw=1.45)
+    arrow(5.0, 3.84, 5.0, 3.52)
 
-    arrow(5.0, 2.66, 5.0, 2.24)
-    arrow(5.0, 1.32, 5.0, 0.90)
+    arrow(5.0, 2.48, 5.0, 2.10)
+    arrow(5.0, 1.22, 5.0, 0.85)
 
-    plt.tight_layout(pad=0.3)
+    # Legenda simbol standar ISO 5807 di bagian bawah
+    ly = -0.18
+    ax.plot([0.2, 9.8], [0.12, 0.12], color="#D5D8DC", lw=0.9, ls="--")
+    # 1. Mini Terminator
+    ax.add_patch(FancyBboxPatch((0.55, ly - 0.11), 0.58, 0.22, boxstyle="round,pad=0.0,rounding_size=0.11",
+                                facecolor=C_TERM_FC, edgecolor=C_TERM_EC, lw=1.1))
+    ax.text(1.22, ly, "Terminator (Mulai/Selesai)", fontsize=7.8, va="center", ha="left", color="#2C3E50")
+    # 2. Mini Input/Output
+    ax.add_patch(Polygon([(3.38, ly + 0.11), (3.92, ly + 0.11), (3.80, ly - 0.11), (3.26, ly - 0.11)],
+                         closed=True, facecolor=C_IO_FC, edgecolor=C_IO_EC, lw=1.1))
+    ax.text(4.02, ly, "Input / Output (Data)", fontsize=7.8, va="center", ha="left", color="#2C3E50")
+    # 3. Mini Proses
+    ax.add_patch(Rectangle((5.72, ly - 0.11), 0.56, 0.22, facecolor=C_PROC_FC, edgecolor=C_PROC_EC, lw=1.1))
+    ax.text(6.38, ly, "Proses", fontsize=7.8, va="center", ha="left", color="#2C3E50")
+    # 4. Mini Keputusan
+    ax.add_patch(Polygon([(7.52, ly + 0.14), (7.86, ly), (7.52, ly - 0.14), (7.18, ly)],
+                         closed=True, facecolor=C_DEC_FC, edgecolor=C_DEC_EC, lw=1.1))
+    ax.text(7.96, ly, "Keputusan (Decision)", fontsize=7.8, va="center", ha="left", color="#2C3E50")
+
+    plt.tight_layout(pad=0.25)
     fig.savefig(output_path, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
